@@ -1,4 +1,5 @@
 pub mod adder;
+pub mod alu;
 pub mod comparator;
 pub mod subber;
 
