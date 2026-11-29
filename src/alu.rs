@@ -1,5 +1,7 @@
 // Arithmetic Logic Unit
 
+use crate::adder::bit_adder_8;
+
 // mögliche operationen
 #[derive(PartialEq, Eq, Debug)]
 pub enum ALUOperation {
@@ -19,7 +21,10 @@ impl ALU {
     }
 
     pub fn execute(&self, operand_a: u8, operation: ALUOperation, operand_b: u8) -> u8 {
-        unimplemented!();
+        match operation {
+            ALUOperation::Add => bit_adder_8(operand_a, operand_b).sum.value(),
+            _ => 42,
+        }
     }
 }
 
