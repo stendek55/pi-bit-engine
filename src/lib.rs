@@ -1,6 +1,7 @@
 pub mod adder;
 pub mod alu;
 pub mod comparator;
+pub mod energy_store;
 pub mod subber;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

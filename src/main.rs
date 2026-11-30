@@ -1,6 +1,9 @@
 use pi_bit_engine::BitByte;
+use pi_bit_engine::energy_store::SMLEnergyStore;
 
 fn main() {
+    let energy: SMLEnergyStore = SMLEnergyStore::load("SML");
+    dbg!(energy);
     let byte = BitByte::new(0b0000_0101);
 
     println!("Value: {}", byte.value());
