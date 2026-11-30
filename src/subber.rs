@@ -8,22 +8,36 @@ pub struct BitSubtractor8Result {
 
 pub struct BitSubtractor8;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SubberResult {
+    pub difference: bool,
+    pub borrow: bool,
+}
+
 // --------------------------------------------------
 // 1-Bit Full Subtractor
 // --------------------------------------------------
 
-pub fn full_subber(a_bit: bool, b_bit: bool, borrow_in: bool) -> (bool, bool) {
-    // Difference berechnen
-    let partial_difference = a_bit ^ b_bit;
-    let difference_bit = partial_difference ^ borrow_in;
-    // Borrow aus A und B
-    let borrow_due_to_ab = !a_bit && b_bit;
-    // Borrow aus dem eingehenden Borrow
-    let borrow_due_to_input = !partial_difference && borrow_in;
-    // Beide Borrow-Ursachen zusammenführen
-    let borrow_out = borrow_due_to_ab || borrow_due_to_input;
+pub fn full_subber(a_bit: bool, b_bit: bool, borrow_in: bool) -> SubberResult {
+    let a_bit = BitByte::new(u8::from(a_bit));
+    let b_bit = BitByte::new(u8::from(!b_bit));
+    let borrow_bit = BitByte::new(u8::from(!borrow_in));
 
-    (difference_bit, borrow_out)
+    // Calculate partial sum using XOR
+    let partial_sum = a_bit.bitwise_xor(b_bit);
+
+    // Calculate difference using XOR and carry-in
+    let difference = partial_sum.bitwise_xor(borrow_bit);
+
+    // Calculate carry using AND and OR
+    let carry = a_bit
+        .bitwise_and(b_bit)
+        .bitwise_or(partial_sum.bitwise_and(borrow_bit));
+
+    SubberResult {
+        difference: difference.check_bit(0).expect("bit 0 must be valid"),
+        borrow: !carry.check_bit(0).expect("bit 0 must be valid"),
+    }
 }
 
 // --------------------------------------------------
@@ -44,15 +58,15 @@ impl BitSubtractor8 {
             let b_bit = b_byte.check_bit(index).expect("index muss valide sein!");
 
             // 1-Bit Subtraktion
-            let (difference_bit, borrow_out) = full_subber(a_bit, b_bit, borrow);
+            let result = full_subber(a_bit, b_bit, borrow);
 
             // Ergebnisbit in das Ergebnisbyte übernehmen
-            if difference_bit {
+            if result.difference {
                 difference = difference.set_bit(index).expect("index muss valide sein!");
             }
 
             // Borrow an die nächste Bitposition weiterreichen
-            borrow = borrow_out;
+            borrow = result.borrow;
         }
 
         BitSubtractor8Result { difference, borrow }
@@ -127,12 +141,12 @@ mod tests {
     #[test]
     fn subtract_exhaustive_all_8bit_values() {
         // Alle 256 × 256 möglichen Kombinationen testen.
-        for a in 0u16..=255 {
-            for b in 0u16..=255 {
-                let result = BitSubtractor8::subtract(a as u8, b as u8);
+        for a in 0u8..=255 {
+            for b in 0u8..=255 {
+                let result = BitSubtractor8::subtract(a, b);
 
                 // Referenzberechnung außerhalb unserer Bit-Engine
-                let expected_difference = a.wrapping_sub(b) as u8;
+                let expected_difference = a.wrapping_sub(b);
                 let expected_borrow = a < b;
 
                 assert_eq!(
@@ -150,37 +164,18 @@ mod tests {
     }
 
     #[test]
-    fn full_subber_exhaustive_truth_table() {
-        // Alle 8 möglichen Kombinationen aus:
-        // a_bit, b_bit und borrow_in.
-        //
-        // Format:
-        // (a_bit, b_bit, borrow_in, expected_difference, expected_borrow_out)
+    fn full_subber_exhaustive() {
+        for a in [false, true] {
+            for b in [false, true] {
+                for borrow_in in [false, true] {
+                    let result = full_subber(a, b, borrow_in);
 
-        let test_cases = [
-            (false, false, false, false, false),
-            (false, false, true, true, true),
-            (false, true, false, true, true),
-            (false, true, true, false, true),
-            (true, false, false, true, false),
-            (true, false, true, false, false),
-            (true, true, false, false, false),
-            (true, true, true, true, true),
-        ];
+                    let reference = a as i8 - b as i8 - borrow_in as i8;
 
-        for (a_bit, b_bit, borrow_in, expected_difference, expected_borrow_out) in test_cases {
-            let (difference, borrow_out) = full_subber(a_bit, b_bit, borrow_in);
-
-            assert_eq!(
-                difference, expected_difference,
-                "Difference falsch bei a={a_bit}, b={b_bit}, borrow_in={borrow_in}"
-            );
-
-            assert_eq!(
-                borrow_out, expected_borrow_out,
-                "Borrow falsch bei a={a_bit}, b={b_bit}, borrow_in={borrow_in}"
-            );
+                    assert_eq!(result.difference, reference & 1 == 1);
+                    assert_eq!(result.borrow, reference < 0);
+                }
+            }
         }
     }
 }
-

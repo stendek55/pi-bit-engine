@@ -31,28 +31,32 @@ pub struct BitAdder8Result {
     pub carry: bool,
 }
 
-pub fn bit_adder_8(a: u8, b: u8) -> BitAdder8Result {
-    let a_byte = BitByte::new(a);
-    let b_byte = BitByte::new(b);
+pub struct BitAdder8;
 
-    let mut sum = BitByte::new(0);
-    let mut carry = false;
+impl BitAdder8 {
+    pub fn add(a: u8, b: u8) -> BitAdder8Result {
+        let a_byte = BitByte::new(a);
+        let b_byte = BitByte::new(b);
 
-    for index in 0..8 {
-        let a_bit = a_byte.check_bit(index).expect("index must be valid");
+        let mut sum = BitByte::new(0);
+        let mut carry = false;
 
-        let b_bit = b_byte.check_bit(index).expect("index must be valid");
+        for index in 0..8 {
+            let a_bit = a_byte.check_bit(index).expect("index must be valid");
 
-        let result = full_adder(a_bit, b_bit, carry);
+            let b_bit = b_byte.check_bit(index).expect("index must be valid");
 
-        if result.sum {
-            sum = sum.set_bit(index).expect("index must be valid");
+            let result = full_adder(a_bit, b_bit, carry);
+
+            if result.sum {
+                sum = sum.set_bit(index).expect("index must be valid");
+            }
+
+            carry = result.carry;
         }
 
-        carry = result.carry;
+        BitAdder8Result { sum, carry }
     }
-
-    BitAdder8Result { sum, carry }
 }
 
 #[cfg(test)]
@@ -105,7 +109,7 @@ mod tests {
 
     #[test]
     fn bit_adder_8_zero() {
-        let result = bit_adder_8(0, 0);
+        let result = BitAdder8::add(0, 0);
 
         assert_eq!(result.sum.value(), 0);
         assert!(!result.carry);
@@ -113,7 +117,7 @@ mod tests {
 
     #[test]
     fn bit_adder_8_simple() {
-        let result = bit_adder_8(5, 3);
+        let result = BitAdder8::add(5, 3);
 
         assert_eq!(result.sum.value(), 8);
         assert!(!result.carry);
@@ -121,7 +125,7 @@ mod tests {
 
     #[test]
     fn bit_adder_8_carry() {
-        let result = bit_adder_8(255, 1);
+        let result = BitAdder8::add(255, 1);
 
         assert_eq!(result.sum.value(), 0);
         assert!(result.carry);
@@ -129,7 +133,7 @@ mod tests {
 
     #[test]
     fn bit_adder_8_overflow_boundary() {
-        let result = bit_adder_8(200, 100);
+        let result = BitAdder8::add(200, 100);
 
         assert_eq!(result.sum.value(), 44);
         assert!(result.carry);
@@ -137,10 +141,10 @@ mod tests {
 
     #[test]
     fn bit_adder_8_exhaustive() {
-        for a in 0u8..=255 {
-            for b in 0u8..=255 {
-                let result = bit_adder_8(a, b);
-                let reference = u16::from(a) + u16::from(b);
+        for a in 0u16..=255 {
+            for b in 0u16..=255 {
+                let result = BitAdder8::add(a as u8, b as u8);
+                let reference = a + b;
 
                 assert_eq!(
                     result.sum.value(),
