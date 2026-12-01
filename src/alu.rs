@@ -29,6 +29,9 @@ impl ALU {
             ALUOperation::And => {
                 (BitByte::new(operand_a).bitwise_and(BitByte::new(operand_b))).value()
             }
+            ALUOperation::Orr => {
+                (BitByte::new(operand_a).bitwise_or(BitByte::new(operand_b))).value()
+            }
             _ => 42,
         }
     }
@@ -119,5 +122,26 @@ mod tests {
         let alu = ALU::new();
         let result = alu.execute(0b1010_0101, ALUOperation::And, 0b1111_1111);
         assert_eq!(result, 0b1010_0101);
+    }
+
+    #[test]
+    fn alu_or_returns_bitwise_or_of_two_values() {
+        let alu = ALU::new();
+        let result = alu.execute(0b1100_1010, ALUOperation::Orr, 0b1010_1100);
+        assert_eq!(result, 0b1110_1110);
+    }
+
+    #[test]
+    fn alu_or_with_zero_returns_other_operand() {
+        let alu = ALU::new();
+        let result = alu.execute(0b1010_0101, ALUOperation::Orr, 0b0000_0000);
+        assert_eq!(result, 0b1010_0101);
+    }
+
+    #[test]
+    fn alu_or_with_all_bits_set_returns_all_bits_set() {
+        let alu = ALU::new();
+        let result = alu.execute(0b1010_0101, ALUOperation::Orr, 0b1111_1111);
+        assert_eq!(result, 0b1111_1111);
     }
 }
