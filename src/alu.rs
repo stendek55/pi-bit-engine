@@ -1,6 +1,6 @@
 // Arithmetic Logic Unit
 
-use crate::{adder::BitAdder8, subber::BitSubtractor8};
+use crate::{BitByte, adder::BitAdder8, subber::BitSubtractor8};
 
 // mögliche operationen
 #[derive(PartialEq, Eq, Debug)]
@@ -26,6 +26,9 @@ impl ALU {
             ALUOperation::Sub => BitSubtractor8::subtract(operand_a, operand_b)
                 .difference
                 .value(),
+            ALUOperation::And => {
+                (BitByte::new(operand_a).bitwise_and(BitByte::new(operand_b))).value()
+            }
             _ => 42,
         }
     }
@@ -95,5 +98,26 @@ mod tests {
         let alu = ALU::new();
 
         assert_eq!(alu.execute(0, ALUOperation::Sub, 0), 0);
+    }
+
+    #[test]
+    fn alu_and_returns_bitwise_and_of_two_values() {
+        let alu = ALU::new();
+        let result = alu.execute(0b1100_1010, ALUOperation::And, 0b1010_1100);
+        assert_eq!(result, 0b1000_1000);
+    }
+
+    #[test]
+    fn alu_and_with_zero_returns_zero() {
+        let alu = ALU::new();
+        let result = alu.execute(0b1111_1111, ALUOperation::And, 0b0000_0000);
+        assert_eq!(result, 0);
+    }
+
+    #[test]
+    fn alu_and_with_all_bits_set_returns_other_operand() {
+        let alu = ALU::new();
+        let result = alu.execute(0b1010_0101, ALUOperation::And, 0b1111_1111);
+        assert_eq!(result, 0b1010_0101);
     }
 }
