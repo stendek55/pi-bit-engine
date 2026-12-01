@@ -35,7 +35,7 @@ impl ALU {
             ALUOperation::Xor => {
                 (BitByte::new(operand_a).bitwise_xor(BitByte::new(operand_b))).value()
             }
-            _ => 42,
+            ALUOperation::Not => BitByte::new(operand_a).bitwise_not().value(),
         }
     }
 }
@@ -167,5 +167,23 @@ mod tests {
         let alu = ALU::new();
         let result = alu.execute(0b1010_0101, ALUOperation::Xor, 0b1010_0101);
         assert_eq!(result, 0);
+    }
+
+    #[test]
+    fn alu_not_inverts_all_bits() {
+        let alu = ALU::new();
+        assert_eq!(alu.execute(0b1010_0101, ALUOperation::Not, 0), 0b0101_1010);
+    }
+
+    #[test]
+    fn alu_not_of_zero_returns_all_bits_set() {
+        let alu = ALU::new();
+        assert_eq!(alu.execute(0b0000_0000, ALUOperation::Not, 0), 0b1111_1111);
+    }
+
+    #[test]
+    fn alu_not_of_all_bits_set_returns_zero() {
+        let alu = ALU::new();
+        assert_eq!(alu.execute(0b1111_1111, ALUOperation::Not, 0), 0b0000_0000);
     }
 }
