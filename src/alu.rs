@@ -32,6 +32,9 @@ impl ALU {
             ALUOperation::Orr => {
                 (BitByte::new(operand_a).bitwise_or(BitByte::new(operand_b))).value()
             }
+            ALUOperation::Xor => {
+                (BitByte::new(operand_a).bitwise_xor(BitByte::new(operand_b))).value()
+            }
             _ => 42,
         }
     }
@@ -143,5 +146,26 @@ mod tests {
         let alu = ALU::new();
         let result = alu.execute(0b1010_0101, ALUOperation::Orr, 0b1111_1111);
         assert_eq!(result, 0b1111_1111);
+    }
+
+    #[test]
+    fn alu_xor_returns_bitwise_xor_of_two_values() {
+        let alu = ALU::new();
+        let result = alu.execute(0b1100_1010, ALUOperation::Xor, 0b1010_1100);
+        assert_eq!(result, 0b0110_0110);
+    }
+
+    #[test]
+    fn alu_xor_with_zero_returns_other_operand() {
+        let alu = ALU::new();
+        let result = alu.execute(0b1010_0101, ALUOperation::Xor, 0b0000_0000);
+        assert_eq!(result, 0b1010_0101);
+    }
+
+    #[test]
+    fn alu_xor_of_identical_values_returns_zero() {
+        let alu = ALU::new();
+        let result = alu.execute(0b1010_0101, ALUOperation::Xor, 0b1010_0101);
+        assert_eq!(result, 0);
     }
 }
