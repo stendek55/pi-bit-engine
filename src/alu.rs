@@ -186,4 +186,42 @@ mod tests {
         let alu = ALU::new();
         assert_eq!(alu.execute(0b1111_1111, ALUOperation::Not, 0), 0b0000_0000);
     }
+
+    #[test]
+    fn alu_bitwise_operations_exhaustive() {
+        let alu = ALU::new();
+
+        // Test every possible combination of two 8-bit operands.
+        for a in 0..=u8::MAX {
+            for b in 0..=u8::MAX {
+                // AND
+                assert_eq!(
+                    alu.execute(a, ALUOperation::And, b),
+                    a & b,
+                    "AND failed: a={a:#010b}, b={b:#010b}"
+                );
+
+                // OR
+                assert_eq!(
+                    alu.execute(a, ALUOperation::Orr, b),
+                    a | b,
+                    "OR failed: a={a:#010b}, b={b:#010b}"
+                );
+
+                // XOR
+                assert_eq!(
+                    alu.execute(a, ALUOperation::Xor, b),
+                    a ^ b,
+                    "XOR failed: a={a:#010b}, b={b:#010b}"
+                );
+
+                // NOT (only operand a is relevant)
+                assert_eq!(
+                    alu.execute(a, ALUOperation::Not, 0),
+                    !a,
+                    "NOT failed: a={a:#010b}"
+                );
+            }
+        }
+    }
 }
